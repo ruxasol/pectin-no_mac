@@ -1,0 +1,39 @@
+name: Pectin build probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Environment check
+        run: |
+          uname -a
+          uname -m
+          xcode-select -p
+          swift --version
+          brew --version || true
+          ls -la
+          find tools/prepare -maxdepth 3 -type f
+
+      - name: List supported releases
+        run: ./pectin-prepare releases
+
+      - name: Build files only (no disk write)
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipsw"
+          ./pectin-prepare build --build 26B131 --downloads "$RUNNER_TEMP/ipsw"
+
+      - name: List outputs
+        if: always()
+        run: |
+          echo "=== workspace ==="
+          find . -maxdepth 4 -type f -exec ls -lh {} \; 2>/dev/null || true
+          echo "=== RUNNER_TEMP ==="
+          find "$RUNNER_TEMP" -maxdepth 4 -type f -exec ls -lh {} \; 2>/dev/null || true
